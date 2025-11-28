@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <title>Le super Noël des Lemaire-Descampe</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&family=Great+Vibes&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --accent:#c0392b;
+      --text:#333;
+
+      --noel-red:#c62828;
+      --noel-dark-red:#8e0000;
+      --noel-green:#2e7d32;
+      --noel-dark-green:#1b5e20;
+      --noel-gold:#f9a825;
+      --noel-cream:#faf3e5;
+    }
+
+    *{
+      box-sizing:border-box;
+      margin:0;
+      padding:0;
+    }
+
+    body{
+      font-family:'Poppins',sans-serif;
+      min-height:100vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:20px;
+
+      background-color:#0b3b20;
+      background-image:url("fond-gingerbread.png");
+      background-repeat:repeat;
+      background-size:600px;
+      background-attachment:fixed;
+      background-position:top left;
+    }
+
+    .app{
+      background:rgba(255,255,255,0.92);
+      padding:24px 20px;
+      max-width:960px;
+      width:100%;
+      border-radius:24px;
+      box-shadow:0 10px 25px rgba(0,0,0,0.15);
+      backdrop-filter:blur(4px);
+    }
+
+    /* TITRE */
+    h1{
+      text-align:center;
+      font-family:"Great Vibes",cursive;
+      font-size:4rem;
+      font-weight:400;
+      margin-bottom:14px;
+      color:#8e0000;
+      letter-spacing:0.04em;
+    }
+
+    .subtitle{
+      text-align:center;
+      font-size:1.25rem;
+      color:#555;
+      margin-bottom:18px;
+      font-weight:400;
+      letter-spacing:0.02em;
+    }
+
+    /* GRID 4 colonnes */
+    .calendar{
+      margin-top:18px;
+      display:grid;
+      grid-template-columns:repeat(4,1fr);
+      gap:14px;
+    }
+
+    @media(max-width:900px){
+      .calendar{grid-template-columns:repeat(3,1fr);}
+    }
+
+    @media(max-width:650px){
+      .calendar{grid-template-columns:repeat(2,1fr);}
+      h1{font-size:3.2rem;}
+      .subtitle{font-size:1.05rem;}
+    }
+
+    .day-card{
+      position:relative;
+      aspect-ratio:1/1;
+      border-radius:18px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      cursor:pointer;
+      border:2px solid #fff;
+      box-shadow:0 8px 18px rgba(0,0,0,0.25);
+      transition:transform .15s ease, filter .15s ease, opacity .15s ease;
+      overflow:hidden;
+    }
+
+    .day-card:hover{
+      transform:scale(1.04);
+      filter:brightness(1.1);
+    }
+
+    /* Cases verrouillées (jour pas encore arrivé) */
+    .day-card.locked{
+      cursor:not-allowed;
+      filter:grayscale(0.4) brightness(0.9);
+      opacity:0.7;
+    }
+    .day-card.locked:hover{
+      transform:none;
+      filter:grayscale(0.4) brightness(0.9);
+    }
+
+    /* Animation ouverture */
+    .day-card.opened{
+      animation:card-pop 0.45s ease;
+    }
+
+    @keyframes card-pop{
+      0%{transform:scale(1);}
+      30%{transform:scale(1.12);}
+      60%{transform:scale(0.96);}
+      100%{transform:scale(1);}
+    }
+
+    /* CHIFFRES GROS (clamp) */
+    .day-number{
+      font-family:"Great Vibes",cursive;
+      font-size:clamp(3rem, 6vw, 6.5rem);
+      line-height:1;
+      color:#ffffff;
+      font-weight:400;
+      text-shadow:none;
+      position:relative;
+      z-index:1;
+    }
+
+    /* COULEURS */
+    .theme-red{background:linear-gradient(145deg,var(--noel-red),var(--noel-dark-red));}
+    .theme-green{background:linear-gradient(145deg,var(--noel-green),var(--noel-dark-green));}
+    .theme-gold{background:linear-gradient(145deg,#fff3cd,var(--noel-gold));}
+    .theme-cream{background:linear-gradient(145deg,#fff,var(--noel-cream));}
+    .theme-cream .day-number{color:var(--noel-dark-red);}
+
+    /* ÉTAT "DÉFI RÉALISÉ" : GRIS + HACHURES + CHECK */
+    .day-card.done{
+      filter:grayscale(0.6) brightness(0.9);
+      opacity:0.75;
+    }
+
+    .day-card.done::after{
+      content:"";
+      position:absolute;
+      inset:0;
+      background-image:repeating-linear-gradient(
+        -45deg,
+        rgba(255,255,255,0.6) 0,
+        rgba(255,255,255,0.6) 4px,
+        transparent 4px,
+        transparent 8px
+      );
+      pointer-events:none;
+      z-index:2;
+    }
+
+    .day-card.done::before{
+      content:"✔";
+      position:absolute;
+      top:8px;
+      right:10px;
+      z-index:3;
+      font-size:1.2rem;
+      color:#ffffff;
+      text-shadow:0 2px 4px rgba(0,0,0,0.5);
+    }
+
+    /* POPUP */
+    .modal-overlay{
+      position:fixed;
+      inset:0;
+      background:rgba(0,0,0,0.6);
+      display:none;
+      align-items:center;
+      justify-content:center;
+      padding:20px;
+      z-index:50;
+    }
+
+    .modal{
+      background:#fff;
+      max-width:600px;
+      width:100%;
+      border-radius:18px;
+      padding:28px 26px 22px;
+      box-shadow:0 10px 28px rgba(0,0,0,0.25);
+      animation:pop .25s ease;
+    }
+
+    @keyframes pop{
+      from{transform:scale(.8);opacity:0;}
+      to{transform:scale(1);opacity:1;}
+    }
+
+    #modal-title{
+      font-family:"Great Vibes",cursive;
+      font-size:2.4rem;
+      font-weight:400;
+      margin-bottom:10px;
+      color:#8e0000;
+    }
+
+    #modal-text{
+      font-family:'Poppins',sans-serif;
+      font-size:1rem;
+      font-style:italic;
+      line-height:1.6;
+      margin-bottom:18px;
+      white-space:pre-line;
+    }
+
+    .modal-actions{
+      display:flex;
+      justify-content:flex-end;
+      gap:10px;
+      flex-wrap:wrap;
+    }
+
+    .modal-btn{
+      padding:8px 16px;
+      border-radius:30px;
+      border:none;
+      cursor:pointer;
+      font-size:0.9rem;
+      font-family:'Poppins',sans-serif;
+      font-weight:500;
+    }
+
+    .modal-btn-done{
+      background:#2e7d32;
+      color:#fff;
+    }
+
+    .modal-btn-close{
+      background:#c0392b;
+      color:#fff;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app">
+    <h1>Le super Noël des Lemaire-Descampe</h1>
+    <p class="subtitle">Un défi par jour jusqu’au 24 décembre 🎄</p>
+
+    <div id="calendar" class="calendar"></div>
+  </div>
+
+  <!-- POPUP -->
+  <div id="modal-overlay" class="modal-overlay">
+    <div class="modal">
+      <h2 id="modal-title"></h2>
+      <p id="modal-text"></p>
+      <div class="modal-actions">
+        <button id="modal-done" class="modal-btn modal-btn-done">Défi réalisé</button>
+        <button id="modal-close" class="modal-btn modal-btn-close">Fermer</button>
+      </div>
+    </div>
+  </div>
+
+  <audio id="jingle-audio" src="jingle-bells.mp3" preload="auto"></audio>
+
+  <script>
+    /* ----- VRAIS DÉFIS ----- */
+    const challenges = [
+      { day: 1,  text: "Décorer une petite étoile en papier (carton, tissu…) et l’accrocher sur le sapin ensemble." },
+      { day: 2,  text: "Faire un petit goûter chocolaté et le partager en chantant une chanson de Noël." },
+      { day: 3,  text: "Écrire une petite histoire de Noël à 4 mains (ou 6)." },
+      { day: 4,  text: "Faire un dessin de Noël pour une personne aimée." },
+      { day: 5,  text: "Inventer et chanter une chanson de Noël." },
+      { day: 6,  text: "Fabriquer des décorations simples avec de la pâte à sel ou de la pâte à modeler." },
+      { day: 7,  text: "Préparer un mini-smoothie ou une boisson chaude spéciale Noël." },
+      { day: 8,  text: "Regarder un dessin animé ou un court film de Noël ensemble." },
+      { day: 9,  text: "Préparer un petit sachet de biscuits à offrir à quelqu’un (maîtresse ou autre)." },
+      { day: 10, text: "Lire un poème ou une histoire courte de Noël." },
+      { day: 11, text: "Créer un petit théâtre de marionnettes avec des chaussettes ou des personnages en papier pour raconter une histoire de Noël." },
+      { day: 12, text: "Organiser un petit atelier “déguisements de Noël” : chapeaux, lunettes, barbes de Père Noël en papier ou tissu, et faire une photo rigolote." },
+      { day: 13, text: "Créer une décoration ou une carte de vœux avec des empreintes de mains." },
+      { day: 14, text: "Faire un bricolage “guirlande en papier” pour la maison." },
+      { day: 15, text: "Fabriquer un petit sapin en rouleaux de papier ou en cartons." },
+      { day: 16, text: "Créer un “arbre à souhaits” : découper de petits papiers où chacun écrit ou dessine un souhait pour Noël et les accrocher sur un petit arbre ou une branche." },
+      { day: 17, text: "Journée inversée Parents/Enfants : Charlie choisit comment les parents s’habillent, décide du repas… C’est elle l’adulte !" },
+      { day: 18, text: "Écouter des chansons de Noël en dansant et chantant." },
+      { day: 19, text: "Peindre avec les doigts un paysage de Noël sur papier." },
+      { day: 20, text: "Préparer une mini-carte de Noël pour un proche." },
+      { day: 21, text: "Faire une photo en famille (de Noël, devant le sapin ou en pull de Noël)." },
+      { day: 22, text: "Fabriquer un petit bonhomme de neige en coton ou en papier." },
+      { day: 23, text: "Aidée de Papa ou Maman, Charlie doit inventer ou lire une histoire de Noël à un public (vivant ou peluches…)." },
+      { day: 24, text: "Déguster un chocolat chaud ou un lait de poule avec un petit biscuit devant le sapin décoré." }
+    ];
+
+    const calendarEl = document.getElementById("calendar");
+    const modalOverlay = document.getElementById("modal-overlay");
+    const modalTitle = document.getElementById("modal-title");
+    const modalText = document.getElementById("modal-text");
+    const modalDone = document.getElementById("modal-done");
+    const modalClose = document.getElementById("modal-close");
+    const jingleAudio = document.getElementById("jingle-audio");
+
+    let currentDay = null; // jour actuellement ouvert
+
+    /* Date de départ du calendrier : 1er décembre 2025 */
+    const START_YEAR = 2025;
+    const START_MONTH = 11; // décembre (0 = janvier)
+    const START_DAY = 1;
+
+    function getMaxOpenDay(){
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = now.getMonth();
+      const d = now.getDate();
+
+      // Avant le 1er décembre 2025 : rien d'ouvert
+      if (y < START_YEAR || (y === START_YEAR && m < START_MONTH) ||
+          (y === START_YEAR && m === START_MONTH && d < START_DAY)) {
+        return 0;
+      }
+
+      // Pendant décembre 2025 : jour courant limité à 24
+      if (y === START_YEAR && m === START_MONTH) {
+        return Math.min(d, 24);
+      }
+
+      // Après décembre 2025 : tout accessible
+      if (y > START_YEAR || (y === START_YEAR && m > START_MONTH)) {
+        return 24;
+      }
+
+      return 0;
+    }
+
+    /* Mélange */
+    function shuffle(array){
+      for(let i=array.length-1;i>0;i--){
+        const j=Math.floor(Math.random()* (i+1));
+        [array[i],array[j]]=[array[j],array[i]];
+      }
+      return array;
+    }
+
+    /* COULEURS NON ADJACENTES */
+    function generateColorGrid(rows, cols){
+      const themes=["theme-red","theme-green","theme-gold","theme-cream"];
+      const grid=[];
+      for(let r=0;r<rows;r++){
+        grid[r]=[];
+        for(let c=0;c<cols;c++){
+          const forbidden=new Set();
+          if(c>0) forbidden.add(grid[r][c-1]);
+          if(r>0) forbidden.add(grid[r-1][c]);
+          const possible=themes.filter(t=>!forbidden.has(t));
+          grid[r][c]=possible[Math.floor(Math.random()*possible.length)];
+        }
+      }
+      return grid.flat();
+    }
+
+    function getDoneDays(){
+      try{
+        const raw = localStorage.getItem("aventDoneDays");
+        return raw ? JSON.parse(raw) : [];
+      }catch(e){
+        return [];
+      }
+    }
+
+    function saveDoneDays(days){
+      try{
+        localStorage.setItem("aventDoneDays", JSON.stringify(days));
+      }catch(e){}
+    }
+
+    function markDayDone(day){
+      const doneDays = getDoneDays();
+      if(!doneDays.includes(day)){
+        doneDays.push(day);
+        saveDoneDays(doneDays);
+      }
+      const card = document.querySelector(`.day-card[data-day="${day}"]`);
+      if(card){
+        card.classList.add("done");
+      }
+    }
+
+    function restoreDoneState(){
+      const doneDays = getDoneDays();
+      doneDays.forEach(day => {
+        const card = document.querySelector(`.day-card[data-day="${day}"]`);
+        if(card){
+          card.classList.add("done");
+        }
+      });
+    }
+
+    function renderCalendar(){
+      const days = shuffle([...Array(24)].map((_,i)=>i+1));
+      const colors = generateColorGrid(6,4); // 6 lignes × 4 colonnes
+      const maxOpenDay = getMaxOpenDay();
+
+      days.forEach((day, index)=>{
+        const card=document.createElement("div");
+        card.className="day-card " + colors[index];
+        card.dataset.day = String(day);
+
+        const num=document.createElement("span");
+        num.className="day-number";
+        num.textContent=day;
+
+        card.appendChild(num);
+
+        if(day <= maxOpenDay){
+          // Case accessible
+          card.addEventListener("click",()=>{
+            card.classList.add("opened");
+            setTimeout(()=>card.classList.remove("opened"),450);
+
+            jingleAudio.currentTime=0;
+            jingleAudio.play().catch(()=>{});
+
+            openPopup(day);
+          });
+        } else {
+          // Case verrouillée
+          card.classList.add("locked");
+        }
+
+        calendarEl.appendChild(card);
+      });
+
+      // Après création, restaurer les états "done"
+      restoreDoneState();
+    }
+
+    function openPopup(day){
+      const challenge=challenges.find(c=>c.day===day);
+      if(!challenge) return;
+      currentDay = day;
+      modalTitle.textContent=`Défi jour ${day}`;
+      modalText.textContent=challenge.text;
+      modalOverlay.style.display="flex";
+    }
+
+    modalDone.addEventListener("click",()=>{
+      if(currentDay != null){
+        markDayDone(currentDay);
+      }
+      modalOverlay.style.display="none";
+    });
+
+    modalClose.addEventListener("click",()=>modalOverlay.style.display="none");
+
+    modalOverlay.addEventListener("click",(e)=>{
+      if(e.target===modalOverlay){
+        modalOverlay.style.display="none";
+      }
+    });
+
+    renderCalendar();
+  </script>
+
+</body>
+</html>
